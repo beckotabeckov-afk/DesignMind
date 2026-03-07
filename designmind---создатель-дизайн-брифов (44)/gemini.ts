@@ -7,7 +7,7 @@ export const generateResult = async (
   choicesSummary: ChoiceSummary[]
 ): Promise<DesignResult> => {
   // Инициализация API ключа согласно запросу пользователя
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+  const apiKey = process.env.API_KEY;
   if (!apiKey) {
     throw new Error("API key is missing");
   }
@@ -55,10 +55,10 @@ export const generateResult = async (
   try {
     // Этап 1: Текст и Промпты
     const textResponse = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
+      model: "gemini-3-flash-preview",
       contents: textPrompt,
       config: {
-        thinkingConfig: { thinkingBudget: 32768 },
+        systemInstruction: "Be concise. Provide high-quality but compact responses. Ensure the JSON output fits within the token limit.",
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
@@ -84,14 +84,8 @@ export const generateResult = async (
         : `Photorealistic interior design visualization. ${prompt}. ${additionalContext}. High-end architectural photography, cinematic lighting, 8k resolution, realistic textures.`;
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-image-preview',
+        model: 'gemini-2.5-flash-image',
         contents: finalPrompt,
-        config: {
-          imageConfig: {
-            aspectRatio: "16:9",
-            imageSize: "1K"
-          }
-        }
       });
 
       if (response.candidates?.[0]?.content?.parts) {
