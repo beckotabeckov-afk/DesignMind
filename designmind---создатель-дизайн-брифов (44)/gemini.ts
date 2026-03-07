@@ -7,7 +7,7 @@ export const generateResult = async (
   choicesSummary: ChoiceSummary[]
 ): Promise<DesignResult> => {
   // Инициализация API ключа согласно запросу пользователя
-  const apiKey = process.env.API_KEY;
+  const apiKey = import.meta.env.VITE_API_KEY;
   if (!apiKey) {
     throw new Error("API key is missing");
   }
