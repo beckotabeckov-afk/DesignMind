@@ -95,12 +95,12 @@ const QuizEditor: React.FC<Props> = ({ steps, quizName, onRename, onSave, onExit
             <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 block">Название квиза</label>
             <input value={quizName} onChange={(e) => onRename(e.target.value)} className="text-4xl md:text-5xl font-bold text-[#2C3E50] serif bg-transparent outline-none w-full focus:border-orange-400" />
           </div>
-          <div className="flex gap-4">
-            <button onClick={onExport} className="bg-gray-50 text-[#2C3E50] px-8 py-4 rounded-full font-bold text-[10px] uppercase border border-gray-100 hover:bg-gray-100">Экспорт</button>
-            <label className="bg-[#E8F1FF] text-[#3B82F6] px-8 py-4 rounded-full font-bold text-[10px] uppercase cursor-pointer">
+          <div className="flex flex-wrap gap-2">
+            <button onClick={onExport} className="bg-gray-50 text-[#2C3E50] px-6 py-3 rounded-full font-bold text-[10px] uppercase border border-gray-100 hover:bg-gray-100">Экспорт</button>
+            <label className="bg-[#E8F1FF] text-[#3B82F6] px-6 py-3 rounded-full font-bold text-[10px] uppercase cursor-pointer">
               Импорт <input type="file" accept=".json" className="hidden" onChange={onImport} />
             </label>
-            <button onClick={onExit} className="bg-[#2C3E50] text-white px-10 py-4 rounded-full font-bold text-[10px] uppercase shadow-xl hover:bg-black">Готово</button>
+            <button onClick={onExit} className="bg-[#2C3E50] text-white px-8 py-3 rounded-full font-bold text-[10px] uppercase shadow-xl hover:bg-black">Готово</button>
           </div>
         </div>
 

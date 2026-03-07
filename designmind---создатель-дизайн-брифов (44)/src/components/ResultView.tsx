@@ -73,6 +73,7 @@ const ResultView: React.FC<Props> = ({ result, onRestart }) => {
 
       {/* TITLES */}
       <header className="text-center space-y-8 avoid-break">
+        <button onClick={() => window.location.href = '/'} className="no-print absolute top-8 left-8 text-[10px] font-black uppercase tracking-[0.3em] text-gray-400 hover:text-[#2C3E50] transition-all">← На главную</button>
         <div className="inline-flex items-center gap-3 px-6 py-2 rounded-full border border-[#2C3E50]/10 text-[#2C3E50] text-[10px] font-black uppercase tracking-[0.5em] mb-4 no-print">
           <span className="w-2 h-2 rounded-full bg-orange-400"></span>
           AI Architectural Portfolio
@@ -149,27 +150,34 @@ const ResultView: React.FC<Props> = ({ result, onRestart }) => {
           </header>
 
           <div className="prose prose-stone prose-xl max-w-none text-[#2C3E50]">
-            {result.technicalAssignment.split('\n').map((line, idx) => {
-              const trimmed = line.trim();
-              if (trimmed.startsWith('# ')) {
-                return <h1 key={idx} className="text-4xl md:text-6xl font-bold text-[#2C3E50] mt-16 mb-10 serif leading-tight avoid-break">{trimmed.replace('# ', '')}</h1>;
-              }
-              if (trimmed.startsWith('## ')) {
-                return <h2 key={idx} className="text-2xl md:text-4xl font-bold text-[#2C3E50] mt-14 mb-8 border-b border-gray-100 pb-4 serif italic avoid-break">{trimmed.replace('## ', '')}</h2>;
-              }
-              if (trimmed.startsWith('### ')) {
-                return <h3 key={idx} className="text-base md:text-lg font-black text-[#2C3E50] mt-10 mb-6 uppercase tracking-[0.2em] avoid-break">{trimmed.replace('### ', '')}</h3>;
-              }
-              if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-                return (
-                  <div key={idx} className="flex items-start gap-6 mb-6 avoid-break pl-2">
-                    <span className="mt-2.5 w-2 h-2 rounded-full bg-orange-400 flex-shrink-0"></span>
-                    <span className="text-lg md:text-xl leading-relaxed font-light">{trimmed.replace(/^[-*]\s/, '')}</span>
-                  </div>
-                );
-              }
-              if (trimmed === '') return <div key={idx} className="h-6"></div>;
-              return <p key={idx} className="mb-6 text-lg md:text-xl leading-relaxed text-gray-600 font-light">{line}</p>;
+            {result.technicalAssignment.split('\n\n').map((paragraph, idx) => {
+              const lines = paragraph.split('\n');
+              return (
+                <div key={idx} className="mb-10 avoid-break">
+                  {lines.map((line, lineIdx) => {
+                    const trimmed = line.trim();
+                    if (trimmed.startsWith('# ')) {
+                      return <h1 key={lineIdx} className="text-4xl md:text-6xl font-bold text-[#2C3E50] mt-16 mb-10 serif leading-tight">{trimmed.replace('# ', '')}</h1>;
+                    }
+                    if (trimmed.startsWith('## ')) {
+                      return <h2 key={lineIdx} className="text-2xl md:text-4xl font-bold text-[#2C3E50] mt-14 mb-8 border-b border-gray-100 pb-4 serif italic">{trimmed.replace('## ', '')}</h2>;
+                    }
+                    if (trimmed.startsWith('### ')) {
+                      return <h3 key={lineIdx} className="text-base md:text-lg font-black text-[#2C3E50] mt-10 mb-6 uppercase tracking-[0.2em]">{trimmed.replace('### ', '')}</h3>;
+                    }
+                    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                      return (
+                        <div key={lineIdx} className="flex items-start gap-6 mb-4 pl-2">
+                          <span className="mt-2.5 w-2 h-2 rounded-full bg-orange-400 flex-shrink-0"></span>
+                          <span className="text-lg md:text-xl leading-relaxed font-light">{trimmed.replace(/^[-*]\s/, '')}</span>
+                        </div>
+                      );
+                    }
+                    if (trimmed === '') return null;
+                    return <p key={lineIdx} className="mb-4 text-lg md:text-xl leading-relaxed text-gray-600 font-light">{line}</p>;
+                  })}
+                </div>
+              );
             })}
           </div>
         </div>

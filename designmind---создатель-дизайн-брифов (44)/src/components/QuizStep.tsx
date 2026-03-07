@@ -7,9 +7,11 @@ interface Props {
   onSelect: (answer: string | string[]) => void;
   currentValue?: string | string[];
   onImageUpload?: (stepId: string, optionId: string, imageData: string) => void;
+  onBack?: () => void;
+  canGoBack?: boolean;
 }
 
-const QuizStep: React.FC<Props> = ({ step, onSelect, currentValue, onImageUpload }) => {
+const QuizStep: React.FC<Props> = ({ step, onSelect, currentValue, onImageUpload, onBack, canGoBack }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [textValue, setTextValue] = useState<string>('');
   const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
@@ -49,6 +51,12 @@ const QuizStep: React.FC<Props> = ({ step, onSelect, currentValue, onImageUpload
 
   return (
     <div className="animate-fade-in">
+      {canGoBack && (
+        <button onClick={onBack} className="flex items-center gap-2 text-gray-500 hover:text-[#2C3E50] mb-8 font-bold text-sm uppercase tracking-widest">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 19l-7-7 7-7"/></svg>
+          Назад
+        </button>
+      )}
       <div className="mb-12">
         <div className="flex items-center gap-3 mb-4">
           <span className="h-1 w-12 bg-orange-400 rounded-full"></span>
@@ -159,7 +167,7 @@ const QuizStep: React.FC<Props> = ({ step, onSelect, currentValue, onImageUpload
           <button
             disabled={selectedIds.length === 0}
             onClick={() => onSelect(selectedIds)}
-            className={`w-full md:w-auto px-20 py-6 rounded-full font-bold text-lg transition-all shadow-2xl active:scale-95 flex items-center justify-center gap-4
+            className={`w-full md:w-auto px-10 md:px-20 py-4 md:py-6 rounded-full font-bold text-lg transition-all shadow-2xl active:scale-95 flex items-center justify-center gap-4
               ${selectedIds.length > 0 
                 ? 'bg-[#2C3E50] text-white hover:bg-black' 
                 : 'bg-gray-100 text-gray-300 cursor-not-allowed'}
