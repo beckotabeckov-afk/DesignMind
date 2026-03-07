@@ -1,5 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import JSZip from 'jszip';
 import { QUIZ_STEPS as DEFAULT_STEPS } from '../constants';
 import { UserSelections, DesignResult, QuizStep as QuizStepType, ChoiceSummary, QuizProject } from '../types';
 import { generateResult } from '../gemini';
@@ -57,9 +59,11 @@ const loadProjectsFromDB = async (): Promise<QuizProject[]> => {
 };
 
 const QuizPage: React.FC = () => {
+  const navigate = useNavigate();
   const [projects, setProjects] = useState<QuizProject[]>([]);
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [currentStepId, setCurrentStepId] = useState<string>('');
+  const [history, setHistory] = useState<string[]>([]);
   const [selections, setSelections] = useState<UserSelections>({});
   const [loading, setLoading] = useState(false);
   const [loadingStage, setLoadingStage] = useState('');
@@ -155,6 +159,7 @@ const QuizPage: React.FC = () => {
 
     const updatedSelections = { ...selections, [currentStepId]: value };
     setSelections(updatedSelections);
+    setHistory([...history, currentStepId]);
 
     let nextId: string | undefined;
     if (!currentStep.isMulti && !currentStep.isText) {
@@ -174,14 +179,26 @@ const QuizPage: React.FC = () => {
     }
   };
 
+  const handleBack = () => {
+    if (history.length === 0) return;
+    const prevId = history[history.length - 1];
+    setHistory(history.slice(0, -1));
+    setCurrentStepId(prevId);
+  };
+
   const processFinalResult = async (finalSelections: UserSelections) => {
-    if (!activeProject) return;
+    alert("processFinalResult called");
+    if (!activeProject) {
+      alert("processFinalResult: activeProject is null");
+      return;
+    }
     setLoading(true);
     setLoadingStage('Анализ архитектурных предпочтений...');
     setTimeout(() => setLoadingStage('Синтез концепции в ИИ...'), 4000);
     setTimeout(() => setLoadingStage('Рендеринг визуального мудборда...'), 10000);
     
     try {
+      alert("processFinalResult: starting generation");
       const choicesSummary: ChoiceSummary[] = activeProject.steps
         .filter(step => finalSelections[step.id])
         .map(step => {
@@ -193,8 +210,10 @@ const QuizPage: React.FC = () => {
         });
 
       const data = await generateResult(finalSelections, choicesSummary);
+      alert("processFinalResult: generation success");
       setResult(data);
     } catch (err: any) {
+      alert("processFinalResult: error " + err.message);
       if (err.message?.includes("Requested entity was not found")) {
         setHasApiKey(false);
         showToast('Нужен платный API-ключ', 'error');
@@ -242,9 +261,12 @@ const QuizPage: React.FC = () => {
               <h1 className="text-7xl md:text-9xl font-bold serif text-[#2C3E50] tracking-tight">Design<span className="italic font-light">Mind</span></h1>
               <p className="text-gray-400 uppercase tracking-[0.5em] text-[10px] font-black opacity-60">Architectural Engine v7.0</p>
             </div>
-            <button onClick={createNewQuiz} className="bg-[#2C3E50] text-white px-14 py-6 rounded-full font-bold shadow-2xl hover:bg-black transition-all flex items-center gap-4 active:scale-95">
-              <span>+ Новый квиз</span>
-            </button>
+            <div className="flex gap-4">
+              <button onClick={() => navigate('/')} className="bg-gray-100 text-[#2C3E50] px-10 py-6 rounded-full font-bold hover:bg-gray-200 transition-all">Главная</button>
+              <button onClick={createNewQuiz} className="bg-[#2C3E50] text-white px-14 py-6 rounded-full font-bold shadow-2xl hover:bg-black transition-all flex items-center gap-4 active:scale-95">
+                <span>+ Новый квиз</span>
+              </button>
+            </div>
           </header>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
@@ -270,12 +292,12 @@ const QuizPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#fafafa] flex flex-col">
-      <nav className="p-8 md:px-16 flex justify-between items-center bg-white border-b border-[#E8E2D9] sticky top-0 z-50">
-        <button onClick={() => setCurrentProjectId(null)} className="text-[#2C3E50] hover:opacity-70 flex items-center gap-4 font-bold transition-all group">
+      <nav className="p-4 md:p-8 md:px-16 flex justify-between items-center bg-white border-b border-[#E8E2D9] sticky top-0 z-50">
+        <button onClick={() => navigate('/')} className="text-[#2C3E50] hover:opacity-70 flex items-center gap-4 font-bold transition-all group">
           <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-[#2C3E50] group-hover:text-white transition-all">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
           </div>
-          <span className="text-[10px] uppercase tracking-[0.3em] font-black">Назад к списку</span>
+          <span className="text-[10px] uppercase tracking-[0.3em] font-black">Главная</span>
         </button>
         <button onClick={() => setIsEditMode(!isEditMode)} className={`text-[10px] font-black uppercase tracking-[0.2em] px-10 py-4 rounded-full border transition-all ${isEditMode ? 'bg-[#2C3E50] text-white' : 'bg-white text-[#2C3E50] border-gray-200'}`}>
           {isEditMode ? 'Завершить редактирование' : 'Редактировать структуру'}
@@ -296,11 +318,22 @@ const QuizPage: React.FC = () => {
             onRename={(name) => syncProjects(projects.map(p => p.id === currentProjectId ? { ...p, name } : p))}
             onSave={(newSteps) => syncProjects(projects.map(p => p.id === currentProjectId ? { ...p, steps: newSteps } : p))} 
             onExit={() => setIsEditMode(false)}
-            onExport={() => {
-              const blob = new Blob([JSON.stringify(activeProject)], { type: 'application/json' });
+            onExport={async () => {
+              const zip = new JSZip();
+              zip.file('quiz.json', JSON.stringify(activeProject));
+              // Add images if any
+              activeProject?.steps.forEach(step => {
+                step.options.forEach(opt => {
+                  if (opt.image) {
+                    const base64Data = opt.image.split(',')[1];
+                    zip.file(`images/${opt.id}.jpg`, base64Data, { base64: true });
+                  }
+                });
+              });
+              const content = await zip.generateAsync({ type: 'blob' });
               const link = document.createElement('a');
-              link.href = URL.createObjectURL(blob);
-              link.download = `${activeProject?.name}.json`;
+              link.href = URL.createObjectURL(content);
+              link.download = `${activeProject?.name}.zip`;
               link.click();
             }} 
             onImport={async (e) => {
@@ -322,7 +355,7 @@ const QuizPage: React.FC = () => {
           />
         ) : (
           <div className="max-w-4xl mx-auto">
-             {currentStepData && <QuizStep step={currentStepData} onSelect={handleSelect} currentValue={selections[currentStepId]} />}
+             {currentStepData && <QuizStep step={currentStepData} onSelect={handleSelect} onBack={handleBack} canGoBack={history.length > 0} currentValue={selections[currentStepId]} />}
           </div>
         )}
       </main>
